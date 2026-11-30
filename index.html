@@ -390,6 +390,10 @@ const practiceHints = [
 function topicComplete(i) {
   return originalPrompts[i]?.every((_,k)=>completed[i+'-'+k]) && completed[i+'-try'] === true;
 }
+function lastAvailable() {
+  const firstIncomplete = originalPrompts.findIndex((_,i)=>!topicComplete(i));
+  return firstIncomplete === -1 ? originalPrompts.length : firstIncomplete;
+}
 function lessonItems(i) {
   return [...originalPrompts[i].map((_,k)=>String(k)), 'try'];
 }
@@ -402,6 +406,9 @@ function completionProgress() {
   const count = originalPrompts.filter((_,i)=>topicComplete(i)).length;
   $('progressText').textContent = count+' of 22 questions completed';
   $('bar').style.width = (count/22*100)+'%';
+  const limit = lastAvailable();
+  for (const option of $('jump').options) option.disabled = Number(option.value)>limit;
+  $('next').disabled = current>=limit;
 }
 function choiceGroup(i, id, rows) {
   const key = i+'-'+id;
@@ -506,7 +513,7 @@ function practiceRows(i) {
 }
 function practiceBlock(i) {
   if(i>=practiceData.length)return '';
-  return '<section class="practice"><h3>Test Your Understanding</h3><p class="muted">Try it yourself · Answer this correctly to finish the topic.</p><p>'+rich(practiceData[i][0])+'</p>'+choiceGroup(i,'try',practiceRows(i))+'</section>';
+  return '<section class="practice"><h3>Test Your Understanding</h3><p class="muted">Try it yourself · Answer this correctly to unlock the next question.</p><p>'+rich(practiceData[i][0])+'</p>'+choiceGroup(i,'try',practiceRows(i))+'</section>';
 }
 function syncChoices() {
   for(const panel of $('main').querySelectorAll('[data-item]')) {
@@ -596,7 +603,7 @@ function analogyBlock(index) {
 }
 function render(){const l=lessons[current];$('jump').value=current;let group=current===22?'Reference':current<3?'01 / Electricity and particles':current<10?'02 / Ionic and molecular compounds':current<15?'03 / Reaction patterns':'04 / Reaction engines';$('main').innerHTML='<div class="muted">'+group+'</div><article class="panel"><h2>'+esc(l.title)+'</h2><p class="muted">Tap any underlined chemistry term for a definition.</p>' + analogyBlock(current) + originalBlock(current) + '<h3>Understand the idea</h3><p>'+rich(l.idea)+'</p><div class="coach"><h3>Coach each other</h3>'+rich(l.coach)+'</div>'+practiceBlock(current)+(current===22?l.answers.map(a=>'<div class="answer">'+rich(a)+'</div>').join(''):'')+'<details><summary>My notes / explain it in your own words</summary><textarea id="notes" aria-label="My notes" placeholder="What did we figure out?"></textarea><p class="muted">Notes save on this device.</p></details></article><div class="actions"><button id="prev" '+(current===0?'disabled':'')+'>← Previous</button>'+'<button id="next" '+(current===22?'disabled':'')+'>Next →</button></div>'; wirePractice(); if(current===4)wireIonLab(); $('notes').value=saved.notes[current]||'';$('notes').oninput=e=>{saved.notes[current]=e.target.value;store()};$('prev').onclick=()=>go(current-1);$('next').onclick=()=>go(current+1);completionProgress()}
 function go(i){
-  if(!Number.isInteger(i)||i<0||i>=lessons.length){
+  if(!Number.isInteger(i)||i<0||i>lastAvailable()){
     $('jump').value=current;
     return;
   }
